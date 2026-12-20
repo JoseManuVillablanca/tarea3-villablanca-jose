@@ -93,7 +93,6 @@ public class PrestamoValidator {
 	}
 
 	private boolean esTipoValido(String tipo) {
-		tipo.trim();
 		return Arrays.asList(TIPOS_VALIDOS).contains(tipo);
 	}
 
