@@ -167,4 +167,92 @@ public class PrestamoValidatorTest {
 		assertUnicoError(validar(CODIGO_OK, RUT_OK, TIPO_OK, prestamo, "2027-02-01"), "fecha_prestamo",
 				MSG_PRESTAMO_FUTURO);
 	}
+
+	// ---------- Regla 5: fecha de devolución ----------
+
+	@Test
+	public void fechaDeDevolucionPosteriorDentroDelPlazoEsValida() {
+		assertSinErrores(validar(CODIGO_OK, RUT_OK, TIPO_OK, "2026-11-10", "2026-11-11"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "17-11-2026", "2026/11/17", "2026-11-7", "20261117", "mañana", "" })
+	public void fechaDeDevolucionConFormatoInvalidoReportaFormato(String devolucion) {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, TIPO_OK, PRESTAMO_OK, devolucion), "fecha_devolucion",
+				MSG_FECHA_FORMATO);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "2026-02-30", "2026-11-31", "2026-13-01" })
+	public void fechaDeDevolucionInexistenteReportaFormato(String devolucion) {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, TIPO_OK, PRESTAMO_OK, devolucion), "fecha_devolucion",
+				MSG_FECHA_FORMATO);
+	}
+
+	@Test
+	public void fechaDeDevolucionIgualAlPrestamoReportaOrden() {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, TIPO_OK, "2026-11-10", "2026-11-10"), "fecha_devolucion",
+				MSG_DEVOLUCION_ORDEN);
+	}
+
+	@Test
+	public void fechaDeDevolucionAnteriorAlPrestamoReportaOrden() {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, TIPO_OK, "2026-11-10", "2026-11-09"), "fecha_devolucion",
+				MSG_DEVOLUCION_ORDEN);
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+			"estudiante,2026-11-10,2026-11-18",
+			"funcionario,2026-12-01,2026-12-12",
+			"docente,2026-11-01,2026-11-16"
+	})
+	public void plazoExcedidoPorUnDiaReportaPlazoSegunTipo(String tipo, String prestamo, String devolucion) {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, tipo, prestamo, devolucion), "fecha_devolucion", MSG_PLAZO);
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+			"estudiante,2026-11-10,2026-11-17",
+			"funcionario,2026-12-01,2026-12-11",
+			"docente,2026-11-01,2026-11-15"
+	})
+	public void plazoExactoMaximoEsValidoSegunTipo(String tipo, String prestamo, String devolucion) {
+		assertSinErrores(validar(CODIGO_OK, RUT_OK, tipo, prestamo, devolucion));
+	}
+
+	@Test
+	public void plazoDeDocenteNoAplicaAEstudiante() {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, "estudiante", "2026-11-01", "2026-11-15"), "fecha_devolucion",
+				MSG_PLAZO);
+	}
+
+	// ---------- Regla 5: dependencia de otros campos ----------
+
+	@Test
+	public void conPrestamoInvalidoSoloSeValidaElFormatoDeLaDevolucion() {
+		// Devolución anterior y con plazo absurdo respecto de una fecha de préstamo inválida: no se reporta nada extra
+		ResultadoValidacion resultado = validar(CODIGO_OK, RUT_OK, TIPO_OK, "2026-02-30", "2026-01-01");
+		assertUnicoError(resultado, "fecha_prestamo", MSG_FECHA_FORMATO);
+	}
+
+	@Test
+	public void conPrestamoFuturoSoloSeValidaElFormatoDeLaDevolucion() {
+		ResultadoValidacion resultado = validar(CODIGO_OK, RUT_OK, TIPO_OK, "2026-12-21", "2026-12-20");
+		assertUnicoError(resultado, "fecha_prestamo", MSG_PRESTAMO_FUTURO);
+	}
+
+	@Test
+	public void conTipoInvalidoSoloSeValidaElFormatoDeLaDevolucion() {
+		ResultadoValidacion resultado = validar(CODIGO_OK, RUT_OK, "alumno", "2026-11-10", "2026-12-30");
+		assertUnicoError(resultado, "tipo_usuario", MSG_TIPO);
+	}
+
+	@Test
+	public void conPrestamoInvalidoYDevolucionConFormatoInvalidoSeReportanAmbos() {
+		ResultadoValidacion resultado = validar(CODIGO_OK, RUT_OK, TIPO_OK, "10-11-2026", "17-11-2026");
+		assertThat(resultado.errores()).containsExactly(
+				new ErrorCampo("fecha_prestamo", MSG_FECHA_FORMATO),
+				new ErrorCampo("fecha_devolucion", MSG_FECHA_FORMATO));
+	}
 }
