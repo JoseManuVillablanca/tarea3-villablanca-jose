@@ -118,4 +118,53 @@ public class PrestamoValidatorTest {
 	public void rutConDigitoVerificadorIncorrectoReportaDigito(String rut) {
 		assertUnicoError(validar(CODIGO_OK, rut, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK), "rut_usuario", MSG_RUT_DV);
 	}
+
+	// ---------- Regla 3: tipo de usuario ----------
+
+	@ParameterizedTest
+	@ValueSource(strings = { "estudiante", "docente", "funcionario" })
+	public void tipoDeUsuarioAceptadoEsValido(String tipo) {
+		assertSinErrores(validar(CODIGO_OK, RUT_OK, tipo, PRESTAMO_OK, "2026-11-12"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "Estudiante", "DOCENTE", "alumno", " estudiante", "funcionario ", "" })
+	public void tipoDeUsuarioNoAceptadoReportaTipo(String tipo) {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, tipo, PRESTAMO_OK, DEVOLUCION_OK), "tipo_usuario", MSG_TIPO);
+	}
+
+	// ---------- Regla 4: fecha de préstamo ----------
+
+	@ParameterizedTest
+	@ValueSource(strings = { "2026-11-10", "2026-12-19", "2024-02-29" })
+	public void fechaDePrestamoExistenteYNoFuturaEsValida(String prestamo) {
+		String devolucion = LocalDate.parse(prestamo).plusDays(3).toString();
+		assertSinErrores(validar(CODIGO_OK, RUT_OK, TIPO_OK, prestamo, devolucion));
+	}
+
+	@Test
+	public void fechaDePrestamoIgualAHoyEsValida() {
+		assertSinErrores(validar(CODIGO_OK, RUT_OK, TIPO_OK, "2026-12-20", "2026-12-23"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "10-11-2026", "2026/11/10", "2026-1-10", "20261110", "2026-11-10 ", "hoy", "" })
+	public void fechaDePrestamoConFormatoInvalidoReportaFormato(String prestamo) {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, TIPO_OK, prestamo, DEVOLUCION_OK), "fecha_prestamo",
+				MSG_FECHA_FORMATO);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "2026-02-30", "2026-02-29", "2026-13-01", "2026-04-31", "2026-00-10" })
+	public void fechaDePrestamoInexistenteReportaFormato(String prestamo) {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, TIPO_OK, prestamo, DEVOLUCION_OK), "fecha_prestamo",
+				MSG_FECHA_FORMATO);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "2026-12-21", "2027-01-15" })
+	public void fechaDePrestamoPosteriorAHoyReportaFuturo(String prestamo) {
+		assertUnicoError(validar(CODIGO_OK, RUT_OK, TIPO_OK, prestamo, "2027-02-01"), "fecha_prestamo",
+				MSG_PRESTAMO_FUTURO);
+	}
 }
