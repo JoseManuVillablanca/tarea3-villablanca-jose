@@ -1,6 +1,8 @@
 package com.example.demo.validator;
 
+import com.example.demo.model.Campos;
 import com.example.demo.model.ErrorCampo;
+import com.example.demo.model.Mensajes;
 import com.example.demo.model.ResultadoValidacion;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -35,11 +37,11 @@ public class PrestamoValidator {
 
 	public ResultadoValidacion validar(String cadena) {
 		if (cadena == null) {
-			return new ResultadoValidacion(List.of(new ErrorCampo("cadena", "La cadena debe contener exactamente 5 campos")));
+			return new ResultadoValidacion(List.of(new ErrorCampo(Campos.CADENA, Mensajes.CADENA_CAMPOS)));
 		}
 		String[] campos = cadena.split(",", -1);
 		if (campos.length != 5) {
-			return new ResultadoValidacion(List.of(new ErrorCampo("cadena", "La cadena debe contener exactamente 5 campos")));
+			return new ResultadoValidacion(List.of(new ErrorCampo(Campos.CADENA, Mensajes.CADENA_CAMPOS)));
 		}
 
 		LocalDate hoy = LocalDate.now(clock);
@@ -51,11 +53,11 @@ public class PrestamoValidator {
 		String errorPrestamo = validarPrestamo(prestamo, hoy);
 
 		List<ErrorCampo> errores = new ArrayList<>();
-		agregar(errores, "codigo_libro", validarCodigo(campos[0]));
-		agregar(errores, "rut_usuario", validarRut(campos[1]));
-		agregar(errores, "tipo_usuario", tipoValido ? null : "Tipo de usuario no válido");
-		agregar(errores, "fecha_prestamo", errorPrestamo);
-		agregar(errores, "fecha_devolucion", validarDevolucion(devolucion, prestamo, campos[2], errorPrestamo == null && tipoValido));
+		agregar(errores, Campos.CODIGO_LIBRO, validarCodigo(campos[0]));
+		agregar(errores, Campos.RUT_USUARIO, validarRut(campos[1]));
+		agregar(errores, Campos.TIPO_USUARIO, tipoValido ? null : Mensajes.TIPO_INVALIDO);
+		agregar(errores, Campos.FECHA_PRESTAMO, errorPrestamo);
+		agregar(errores, Campos.FECHA_DEVOLUCION, validarDevolucion(devolucion, prestamo, campos[2], errorPrestamo == null && tipoValido));
 		return new ResultadoValidacion(errores);
 	}
 
@@ -67,10 +69,10 @@ public class PrestamoValidator {
 
 	private String validarCodigo(String codigo) {
 		if (!CODIGO.matcher(codigo).matches()) {
-			return "Formato de código no válido";
+			return Mensajes.CODIGO_FORMATO;
 		}
 		if (!catalogo.contiene(codigo)) {
-			return "Código no encontrado en el catálogo";
+			return Mensajes.CODIGO_CATALOGO;
 		}
 		return null;
 	}
@@ -80,10 +82,10 @@ public class PrestamoValidator {
 		//     return "Formato de RUT no válido";
 		// }
 		if (!RUT.matcher(rut).matches()) {
-			return "Formato de RUT no válido";
+			return Mensajes.RUT_FORMATO;
 		}
 		if (calcularDigito(rut.substring(0, 10).replace(".", "")) != rut.charAt(11)) {
-			return "Dígito verificador incorrecto";
+			return Mensajes.RUT_DIGITO;
 		}
 		return null;
 	}
@@ -123,27 +125,27 @@ public class PrestamoValidator {
 
 	private String validarPrestamo(LocalDate prestamo, LocalDate hoy) {
 		if (prestamo == null) {
-			return "Formato de fecha no válido";
+			return Mensajes.FECHA_FORMATO;
 		}
 		if (prestamo.isAfter(hoy)) {
-			return "La fecha de préstamo no puede ser posterior a la fecha actual";
+			return Mensajes.PRESTAMO_FUTURO;
 		}
 		return null;
 	}
 
 	private String validarDevolucion(LocalDate devolucion, LocalDate prestamo, String tipo, boolean validarContraPrestamo) {
 		if (devolucion == null) {
-			return "Formato de fecha no válido";
+			return Mensajes.FECHA_FORMATO;
 		}
 		if (!validarContraPrestamo) {
 			return null;
 		}
 		long dias = ChronoUnit.DAYS.between(prestamo, devolucion);
 		if (dias <= 0) {
-			return "La fecha de devolución debe ser posterior a la fecha de préstamo";
+			return Mensajes.DEVOLUCION_ORDEN;
 		}
 		if (dias > plazoMaximo(tipo)) {
-			return "El plazo excede el máximo permitido para el tipo de usuario";
+			return Mensajes.PLAZO_EXCEDIDO;
 		}
 		return null;
 	}

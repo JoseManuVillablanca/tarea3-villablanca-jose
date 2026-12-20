@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.model.Campos;
+import com.example.demo.model.Mensajes;
 import com.example.demo.model.ResultadoValidacion;
 import com.example.demo.model.SolicitudRequest;
 import com.example.demo.model.ValidacionResponse;
@@ -33,10 +35,10 @@ public class PrestamoController {
 		String timestamp = Instant.now(clock).truncatedTo(ChronoUnit.SECONDS).toString();
 
 		if (resultado.valido()) {
-			return ResponseEntity.ok(new ValidacionResponse(true, "Préstamo validado correctamente", null, timestamp));
+			return ResponseEntity.ok(new ValidacionResponse(true, Mensajes.PRESTAMO_VALIDADO, null, timestamp));
 		}
 		ValidacionResponse respuesta = new ValidacionResponse(false, null, resultado.errores(), timestamp);
-		boolean errorDeCadena = resultado.errores().stream().anyMatch(e -> "cadena".equals(e.campo()));
+		boolean errorDeCadena = resultado.errores().stream().anyMatch(e -> Campos.CADENA.equals(e.campo()));
 		if (errorDeCadena) {
 			return ResponseEntity.badRequest().body(respuesta);
 		}
