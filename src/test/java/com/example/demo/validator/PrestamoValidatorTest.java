@@ -1,0 +1,121 @@
+package com.example.demo.validator;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.demo.model.ErrorCampo;
+import com.example.demo.model.ResultadoValidacion;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+// Fecha fija del sistema en las pruebas: 2026-12-20 (America/Santiago)
+public class PrestamoValidatorTest {
+
+	private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-12-20T15:00:00Z"), ZoneId.of("America/Santiago"));
+
+	private static final String CODIGO_OK = "INF-0042";
+	private static final String RUT_OK = "20.345.678-6";
+	private static final String TIPO_OK = "estudiante";
+	private static final String PRESTAMO_OK = "2026-11-10";
+	private static final String DEVOLUCION_OK = "2026-11-17";
+
+	private static final String MSG_CODIGO_FORMATO = "Formato de código no válido";
+	private static final String MSG_CODIGO_CATALOGO = "Código no encontrado en el catálogo";
+	private static final String MSG_RUT_FORMATO = "Formato de RUT no válido";
+	private static final String MSG_RUT_DV = "Dígito verificador incorrecto";
+	private static final String MSG_TIPO = "Tipo de usuario no válido";
+	private static final String MSG_FECHA_FORMATO = "Formato de fecha no válido";
+	private static final String MSG_PRESTAMO_FUTURO = "La fecha de préstamo no puede ser posterior a la fecha actual";
+	private static final String MSG_DEVOLUCION_ORDEN = "La fecha de devolución debe ser posterior a la fecha de préstamo";
+	private static final String MSG_PLAZO = "El plazo excede el máximo permitido para el tipo de usuario";
+	private static final String MSG_CADENA = "La cadena debe contener exactamente 5 campos";
+
+	private PrestamoValidator validador;
+
+	@BeforeEach
+	public void preparar() {
+		validador = new PrestamoValidator(new CatalogoLibros(), RELOJ);
+	}
+
+	private ResultadoValidacion validar(String codigo, String rut, String tipo, String prestamo, String devolucion) {
+		return validador.validar(String.join(",", codigo, rut, tipo, prestamo, devolucion));
+	}
+
+	private static void assertUnicoError(ResultadoValidacion resultado, String campo, String mensaje) {
+		assertThat(resultado.valido()).isFalse();
+		assertThat(resultado.errores()).containsExactly(new ErrorCampo(campo, mensaje));
+	}
+
+	private static void assertSinErrores(ResultadoValidacion resultado) {
+		assertThat(resultado.valido()).isTrue();
+		assertThat(resultado.errores()).isEmpty();
+	}
+
+	// ---------- Solicitud completa válida ----------
+
+	@Test
+	public void solicitudValidaNoReportaErrores() {
+		assertSinErrores(validar(CODIGO_OK, RUT_OK, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK));
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+			"INF-0042,20.345.678-6,estudiante,2026-11-10,2026-11-17",
+			"MAT-0107,12.345.678-5,docente,2026-11-01,2026-11-15",
+			"HIS-0500,16.543.210-K,funcionario,2026-12-01,2026-12-11"
+	})
+	public void solicitudesValidasDeLosTresTiposDeUsuario(String codigo, String rut, String tipo, String prestamo,
+			String devolucion) {
+		assertSinErrores(validar(codigo, rut, tipo, prestamo, devolucion));
+	}
+
+	// ---------- Regla 1: código de libro ----------
+
+	@ParameterizedTest
+	@ValueSource(strings = { "INF-0001", "INF-0042", "MAT-0107", "FIS-0230", "QUI-0015", "HIS-0500" })
+	public void codigoDelCatalogoEsValido(String codigo) {
+		assertSinErrores(validar(codigo, RUT_OK, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "inf-0042", "INF-42", "INFO-0042", "INF0042", "INF-00421", "IN1-0042", "" })
+	public void codigoConFormatoInvalidoReportaFormato(String codigo) {
+		assertUnicoError(validar(codigo, RUT_OK, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK), "codigo_libro",
+				MSG_CODIGO_FORMATO);
+	}
+
+	@Test
+	public void codigoConFormatoValidoPeroFueraDelCatalogoReportaCatalogo() {
+		assertUnicoError(validar("ABC-9999", RUT_OK, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK), "codigo_libro",
+				MSG_CODIGO_CATALOGO);
+	}
+
+	// ---------- Regla 2: RUT del usuario ----------
+
+	@ParameterizedTest
+	@ValueSource(strings = { "20.345.678-6", "12.345.678-5", "16.543.210-K", "10.000.004-0" })
+	public void rutConDigitoVerificadorCorrectoEsValido(String rut) {
+		assertSinErrores(validar(CODIGO_OK, rut, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "20345678-6", "20.345.678", "2.345.678-6", "20.345.678-66", "20.345.678-k", "20.345.67A-6",
+			"20,345,678-6", "" })
+	public void rutConFormatoInvalidoReportaFormato(String rut) {
+		assertUnicoError(validar(CODIGO_OK, rut, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK), "rut_usuario",
+				MSG_RUT_FORMATO);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "20.345.678-5", "16.543.210-0", "10.000.004-K", "12.345.678-K" })
+	public void rutConDigitoVerificadorIncorrectoReportaDigito(String rut) {
+		assertUnicoError(validar(CODIGO_OK, rut, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK), "rut_usuario", MSG_RUT_DV);
+	}
+}
