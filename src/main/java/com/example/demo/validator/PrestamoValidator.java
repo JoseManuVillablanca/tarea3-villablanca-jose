@@ -39,11 +39,11 @@ public class PrestamoValidator {
 
 	public ResultadoValidacion validar(String cadena) {
 		if (cadena == null) {
-			return new ResultadoValidacion(List.of(new ErrorCampo(Campos.CADENA, Mensajes.CADENA_CAMPOS)));
+			return ResultadoValidacion.cadenaInvalida();
 		}
 		String[] campos = cadena.split(",", -1);
 		if (campos.length != 5) {
-			return new ResultadoValidacion(List.of(new ErrorCampo(Campos.CADENA, Mensajes.CADENA_CAMPOS)));
+			return ResultadoValidacion.cadenaInvalida();
 		}
 
 		LocalDate hoy = LocalDate.now(clock);
