@@ -1,9 +1,13 @@
 package com.example.demo.controller;
 
+import com.example.demo.model.ResultadoValidacion;
 import com.example.demo.model.SolicitudRequest;
 import com.example.demo.model.ValidacionResponse;
 import com.example.demo.validator.PrestamoValidator;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,7 +27,19 @@ public class PrestamoController {
 	}
 
 	@PostMapping("/validar")
-	public ResponseEntity<ValidacionResponse> validar(@RequestBody SolicitudRequest solicitud) {
-		throw new UnsupportedOperationException("Pendiente de implementar");
+	public ResponseEntity<ValidacionResponse> validar(@RequestBody(required = false) SolicitudRequest solicitud) {
+		String cadena = solicitud == null ? null : solicitud.cadena();
+		ResultadoValidacion resultado = validator.validar(cadena);
+		String timestamp = Instant.now(clock).truncatedTo(ChronoUnit.SECONDS).toString();
+
+		if (resultado.valido()) {
+			return ResponseEntity.ok(new ValidacionResponse(true, "Préstamo validado correctamente", null, timestamp));
+		}
+		ValidacionResponse respuesta = new ValidacionResponse(false, null, resultado.errores(), timestamp);
+		boolean errorDeCadena = resultado.errores().stream().anyMatch(e -> "cadena".equals(e.campo()));
+		if (errorDeCadena) {
+			return ResponseEntity.badRequest().body(respuesta);
+		}
+		return ResponseEntity.ok(respuesta);
 	}
 }

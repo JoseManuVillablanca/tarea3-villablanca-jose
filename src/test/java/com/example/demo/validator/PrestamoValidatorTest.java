@@ -107,7 +107,7 @@ public class PrestamoValidatorTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "20345678-6", "20.345.678", "2.345.678-6", "20.345.678-66", "20.345.678-k", "20.345.67A-6",
-			"20,345,678-6", "" })
+			"20 345 678-6", "" })
 	public void rutConFormatoInvalidoReportaFormato(String rut) {
 		assertUnicoError(validar(CODIGO_OK, rut, TIPO_OK, PRESTAMO_OK, DEVOLUCION_OK), "rut_usuario",
 				MSG_RUT_FORMATO);
