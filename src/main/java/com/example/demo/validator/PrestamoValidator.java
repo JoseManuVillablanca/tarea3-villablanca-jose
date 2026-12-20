@@ -4,6 +4,7 @@ import com.example.demo.model.Campos;
 import com.example.demo.model.ErrorCampo;
 import com.example.demo.model.Mensajes;
 import com.example.demo.model.ResultadoValidacion;
+import com.example.demo.model.TipoUsuario;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -19,7 +20,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class PrestamoValidator {
 
-	public static final String[] TIPOS_VALIDOS = { "estudiante", "docente", "funcionario" };
+	public static final String[] TIPOS_VALIDOS = Arrays.stream(TipoUsuario.values()).map(TipoUsuario::nombre)
+			.toArray(String[]::new);
 
 	private static final Pattern CODIGO = Pattern.compile("[A-Z]{3}-\\d{4}");
 	private static final Pattern RUT = Pattern.compile("\\d{2}\\.\\d{3}\\.\\d{3}-[0-9K]");
@@ -151,10 +153,6 @@ public class PrestamoValidator {
 	}
 
 	private int plazoMaximo(String tipo) {
-		return switch (tipo) {
-			case "estudiante" -> 7;
-			case "funcionario" -> 10;
-			default -> 14;
-		};
+		return TipoUsuario.desde(tipo).map(TipoUsuario::plazoMaximoDias).orElse(0);
 	}
 }
