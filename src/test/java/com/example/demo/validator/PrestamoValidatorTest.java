@@ -255,4 +255,56 @@ public class PrestamoValidatorTest {
 				new ErrorCampo("fecha_prestamo", MSG_FECHA_FORMATO),
 				new ErrorCampo("fecha_devolucion", MSG_FECHA_FORMATO));
 	}
+
+	// ---------- Varios errores y cantidad de campos ----------
+
+	@Test
+	public void variosErroresSeReportanEnElOrdenDeLaCadena() {
+		ResultadoValidacion resultado = validar(CODIGO_OK, "20.345.678-5", TIPO_OK, "2026-11-10", "2026-11-18");
+		assertThat(resultado.valido()).isFalse();
+		assertThat(resultado.errores()).containsExactly(
+				new ErrorCampo("rut_usuario", MSG_RUT_DV),
+				new ErrorCampo("fecha_devolucion", MSG_PLAZO));
+	}
+
+	@Test
+	public void todosLosCamposInvalidosReportanUnErrorCadaUno() {
+		ResultadoValidacion resultado = validar("ABC-9999", "20345678-6", "alumno", "10-11-2026", "17-11-2026");
+		List<ErrorCampo> esperados = List.of(
+				new ErrorCampo("codigo_libro", MSG_CODIGO_CATALOGO),
+				new ErrorCampo("rut_usuario", MSG_RUT_FORMATO),
+				new ErrorCampo("tipo_usuario", MSG_TIPO),
+				new ErrorCampo("fecha_prestamo", MSG_FECHA_FORMATO),
+				new ErrorCampo("fecha_devolucion", MSG_FECHA_FORMATO));
+		assertThat(resultado.errores()).containsExactlyElementsOf(esperados);
+	}
+
+	@Test
+	public void camposVaciosCuentanComoCincoCamposConErrorDeFormato() {
+		ResultadoValidacion resultado = validador.validar(",,,,");
+		assertThat(resultado.errores()).containsExactly(
+				new ErrorCampo("codigo_libro", MSG_CODIGO_FORMATO),
+				new ErrorCampo("rut_usuario", MSG_RUT_FORMATO),
+				new ErrorCampo("tipo_usuario", MSG_TIPO),
+				new ErrorCampo("fecha_prestamo", MSG_FECHA_FORMATO),
+				new ErrorCampo("fecha_devolucion", MSG_FECHA_FORMATO));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"INF-0042,20.345.678-6,estudiante,2026-11-10",
+			"INF-0042,20.345.678-6,estudiante,2026-11-10,2026-11-17,extra",
+			"INF-0042",
+			",,,",
+			",,,,,",
+			""
+	})
+	public void cadenaSinExactamenteCincoCamposReportaCadena(String cadena) {
+		assertUnicoError(validador.validar(cadena), "cadena", MSG_CADENA);
+	}
+
+	@Test
+	public void cadenaNulaReportaCadena() {
+		assertUnicoError(validador.validar(null), "cadena", MSG_CADENA);
+	}
 }
