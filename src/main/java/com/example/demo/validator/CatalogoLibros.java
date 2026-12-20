@@ -16,16 +16,12 @@ public class CatalogoLibros {
 	private final Set<String> codigos = new HashSet<>();
 
 	public CatalogoLibros() {
-		try {
-			BufferedReader lector = new BufferedReader(
-					new InputStreamReader(new ClassPathResource("libros.csv").getInputStream(), StandardCharsets.UTF_8));
-			lector.readLine();
-			String linea;
-			while ((linea = lector.readLine()) != null) {
-				if (!linea.isBlank()) {
-					codigos.add(linea.split(",", 2)[0].trim());
-				}
-			}
+		try (BufferedReader lector = new BufferedReader(
+				new InputStreamReader(new ClassPathResource("libros.csv").getInputStream(), StandardCharsets.UTF_8))) {
+			lector.lines()
+					.skip(1)
+					.filter(linea -> !linea.isBlank())
+					.forEach(linea -> codigos.add(linea.split(",", 2)[0].trim()));
 		} catch (IOException e) {
 			throw new UncheckedIOException("No se pudo leer libros.csv", e);
 		}
